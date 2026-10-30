@@ -1,0 +1,6 @@
+original_documents.pkl
+rag.ipynb
+chroma_db
+.venv
+logs
+__pycache__

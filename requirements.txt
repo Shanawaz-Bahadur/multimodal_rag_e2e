@@ -1,0 +1,23 @@
+python-dotenv
+
+langchain
+langchain-core
+langchain-community
+langchain_chroma
+
+langchain-groq
+langchain_ollama
+langchain-text-splitters
+
+faiss-cpu
+
+jupyter
+ipykernel
+
+streamlit
+
+unstructured
+unstructured[all-docs] # For pdf-miner
+unstructured-inference
+pytesseract # Error in pixCreateNoInit: pixdata_malloc fail for data Error in pixCreate.
+
