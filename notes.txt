@@ -40,7 +40,21 @@ Video - 4: LLM Security
 video 5 - AI Governance(Observability)
 
     1. Logging - Watchman of your application -  which tracks every steps of your application
-    2. Tracing - Trace LLM calls using Langsmith 
+    2. Tracing - Trace LLM calls using Langsmith with waterfall visuals by just adding some variables in the .env file as given below:
+
+        LANGSMITH_TRACING=true
+        LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+        LANGSMITH_API_KEY=<your key>
+        LANGSMITH_PROJECT="hrrag"
+
+        Q) How can we safe our LLM call if the questions is out of context
+        Q) What are the different ways to add the guardrails
+
+Video 6 - Guardrails and LLM Gateways
+
+    There are 2 main leaders for Framework for LLM Gateways
+        1. Portkey
+        2. Bifrost
 
 
 
