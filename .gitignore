@@ -1,7 +1,9 @@
 .env
 original_documents.pkl
 rag.ipynb
+rag_test.ipynb
 chroma_db
 .venv
 logs
 __pycache__
+parent_docs

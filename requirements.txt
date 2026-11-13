@@ -8,6 +8,9 @@ langchain_chroma
 langchain-groq
 langchain_ollama
 langchain-text-splitters
+langchain-qdrant
+qdrant-client
+# langchain_groq
 
 faiss-cpu
 

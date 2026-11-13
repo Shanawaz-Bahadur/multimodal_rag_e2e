@@ -12,3 +12,14 @@ EMBEDDING_MODEL_NAME = EMBEDDING_MODEL_NAME
 LLM_NAME = "qwen3:1.7b"
 MULTIMODAL_LLM_NAME = "moondream:1.8b"
 
+# Groq Credential
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+GUARD_MODEL_NAME = "openai/gpt-oss-safeguard-20b"
+
+# Qdrant Details
+QDRANT_API_KEY=os.getenv("QDRANT_API_KEY")
+QDRANT_URL=os.getenv("QDRANT_URL")
+QDRANT_COLLECTION_NAME=os.getenv("QDRANT_COLLECTION_NAME")
+
+
+

@@ -47,8 +47,6 @@ video 5 - AI Governance(Observability)
         LANGSMITH_API_KEY=<your key>
         LANGSMITH_PROJECT="hrrag"
 
-        Q) How can we safe our LLM call if the questions is out of context
-        Q) What are the different ways to add the guardrails
 
 Video 6 - Guardrails and LLM Gateways
 
@@ -56,7 +54,117 @@ Video 6 - Guardrails and LLM Gateways
         1. Portkey
         2. Bifrost
 
+Video 7 - Guardrails
 
+    Here we have added the Guardrails using the LLM model: gpt-oss-safeguard-20b
+
+    
+
+    Extra Questions:
+
+        Q) ***How can you prevent irrelevant retrieved documents from reaching the LLM, e.g if the documents is related to Python and query is related to Geopolitics ?
+        Ans) Instead of using similarity_search(), use similarity_search_with_score(), as given below:
+
+            from langchain_chroma import Chroma
+
+            vectorstore = Chroma(
+                collection_name="python_docs",
+                embedding_function=embeddings
+            )
+
+            def retrieve_documents(query):
+                results = vectorstore.similarity_search_with_score(
+                    query,
+                    k=4
+                )
+
+                if not results:
+                    return []
+
+                # Chroma commonly returns distance scores.
+                # Lower distance means more similar.
+                threshold = 0.7
+
+                relevant_docs = [
+                    doc for doc, score in results
+                    if score < threshold
+                ]
+
+                return relevant_docs
+
+            query = "Explain geopolitics in Europe"
+
+            docs = retrieve_documents(query)
+
+            if not docs:
+                print("Query is outside the knowledge base.")
+            else:
+                print("Relevant documents found.")
+
+Video 8 - Migrating to Qdrant Cloud Vector DB 
+
+    In this video we will be converting the local vector store into Cloud vector DB
+        -> Chroma to Qdrant Cloud DB
+
+    Reason for Migration from local to cloud:
+        Local - Available to me
+        Cloud - Accessible to all the team
+
+    Different types of Cloud DB Available:
+
+        1. Qdrant
+        2. Pinecone
+        3. AstraDB
+        4. milvus
+
+    WHat is Cluster, Collection and index
+
+        1. Cluster: List of Collection
+        2. Collection: A Collection can be used to a single application or Project
+        3. Index: Index in Vector Store mainly has 3 parts in a single index -
+                1. Vectors 
+                2. Actual Data(page_content)
+                3. metadate(source)
+
+Video 9: LLM Gateways
+
+    Frameworks to implement Gateways
+        1. Portkey : Has all features for production grade application
+        2. LiteLLM : openSource
+        3. Bifrost : Fastest among all but has lesser model support
+        4. OpenRoute : Just for exploration
+        5. CloudFlare : As previously it was used for the Authentication but also it provides the support for LLM Gateways
+
+    API key -> LLM Gateway -> Virtual Key(Also called as SLUG)
+
+Video 11: LLM Evaluation
+
+    Metrics for LLM Evaluation
+
+        1. 
+
+    Framework for LLM Evaluation
+
+        1. Langsmith
+        2. RAGAS
+        3. DeepEvals - Mainly used to evaluate Agentic workfloe
+        4. Pydantic Logfire
+
+    What metrics we will be using in this project:
+
+        1. Groundedness OR Faithfullness
+        2. Correctnedd OR Answer Relevance
+
+    What Framework we will be using?
+    Ans) LangSmith
+
+
+Learning:
+    1. If there is any tuple error, then check for the extra comma at the end of the line as this comma converts the variable into tuple
+    2. InMemoryStore holds the original documents only in RAM
+    3. As we have 2 different pipeline first for building the vector store + original documents(Parent doc) and second for asking the question to the LLM, so each time asking the question it was creating the vector store and Parent store so to resolve this:         
+        i. Replaced InMemoryStore with Persistent memory on the current directory and 
+        ii. before asking for the retriever we check whether the vectorstore is present on the Qdrant vectorstore if present, then fetch the vector store from the Qdrant DB
 
 
 ======================================= AI App Deployment ====================================
@@ -76,6 +184,12 @@ Ans)
     2. SAAS(Software As A Service) - Ex. Google Cloud's - Vertex AI(Agentic Platform like Langgraph, Langchain), AWS lambda, Google's Excel, Gmail, Calendar API'S, Azure's - AI Foundry
 
     3. IAAS(Insfrastrcuture As A Service)
+
+Q) Storing container on Cloud
+Ans) AWS -> Elastic Container Registry(ECR), Google -> Google Artifact Registry(GAR)
+
+Q) Storing Data on Cloud
+Ans) AWS -> S3 bucket, Google -> Google Cloud Storage
 
 Q) Types of AI provider from cloud
 Ans)    
