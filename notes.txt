@@ -158,6 +158,31 @@ Video 11: LLM Evaluation
     What Framework we will be using?
     Ans) LangSmith
 
+Video 14 - Docker (Building images and container and deploy RAG application)
+
+    To get the commands to build the images and container 
+    Refer - D:\Multimodal_RAG_e2e\docs\docker_commands.md
+
+    Steps to to do for Deployment
+
+        1. Create a Dockerfile which has the steps(recipe) which needs to be followed to run the application
+        2. Build the image using the command - "docker build --load -t multimodal-rag ." (This step will create the image in the Docker Desktop application)
+        3. Create ".env.docker" and run the command with regex to remove the extra spaces
+        4. Create the container using the provided command or else we can also click on the Run button from the images section to create the container.
+
+    Other topics: 
+        1. Docker Hub
+        2. microservices
+        3. Docker compose - It is an orchestration tool for multi-container application using one YAML file.
+            As in our case we have 2 different pipeline - application pipeline and Evaluation pipeline
+
+        4. In local (Using Docker Desktop):
+            - Images
+            - Container 
+           On Cloud
+            - Image -> Elastic Container Resgistry
+            - Machine -> EC2 (Elastic Cloud Compute)
+
 
 Learning:
     1. If there is any tuple error, then check for the extra comma at the end of the line as this comma converts the variable into tuple
@@ -165,6 +190,8 @@ Learning:
     3. As we have 2 different pipeline first for building the vector store + original documents(Parent doc) and second for asking the question to the LLM, so each time asking the question it was creating the vector store and Parent store so to resolve this:         
         i. Replaced InMemoryStore with Persistent memory on the current directory and 
         ii. before asking for the retriever we check whether the vectorstore is present on the Qdrant vectorstore if present, then fetch the vector store from the Qdrant DB
+
+
 
 
 ======================================= AI App Deployment ====================================
@@ -198,7 +225,9 @@ Ans)
     3. Microsoft - Microsoft AI Foundry
 
 Q) What is Docker and what is the use of it ?
-Ans) It is used to package the application into a standardize, isolated units called container, which packages libraries, runtime(bin), dependencies 
+Ans) It is used to package the application into a standardize, isolated units called container, which packages libraries, runtime(bin), dependencies which runs consistently anywhere it can run on windows or mac or any other server
+
+    Using Docker we can Isolate different components like logins, BE Database, AI Agents, Evaluation, Guardrails into different units
 
     In traditional virtual machine has vertical scaling which increase the computational power by increasing the RAM, GPU's, etc which has some limitation as at some point we will not be able to increase the configuration
 
@@ -206,8 +235,8 @@ Ans) It is used to package the application into a standardize, isolated units ca
 
 Q) What are images and container
 Ans)    
-    Image - Class (Blueprint)
-    Container - Objects of that particular Class
+    Image - Class (e.g., Blueprint of constructing a Building)
+    Container - Objects of that particular Class (e.g., Using that Blueprint we can build n no. of Building)
 
 Q) Monolithic vs Microservices
 Ans) 

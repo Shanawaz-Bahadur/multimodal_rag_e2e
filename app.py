@@ -10,12 +10,11 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 SRC_PATH = str(PROJECT_ROOT / "src")
 
 
-@st.cache_resource
-def get_rag_chain() -> Any:
+def get_rag_handler() -> Any:
     if SRC_PATH not in sys.path:
         sys.path.insert(0, SRC_PATH)
-    pipeline = importlib.import_module("pipeline")
-    return pipeline.chain_with_sources
+    pipeline = importlib.reload(importlib.import_module("pipeline"))
+    return pipeline.ask_rag
 
 
 def get_page_number(document: Any) -> Any:
@@ -29,21 +28,25 @@ def get_document_text(document: Any) -> str:
     return str(getattr(document, "text", getattr(document, "page_content", document)))
 
 
-def render_sources(sources: list[Any], image_count: int) -> None:
-    if not sources and not image_count:
+def render_sources(sources: list[Any]) -> None:
+    if not sources:
         return
 
-    with st.expander(f"Sources ({len(sources)} text/table chunks, {image_count} images)"):
+    with st.expander(f"Sources ({len(sources)} retrieved)"):
         for index, source in enumerate(sources, start=1):
-            page = get_page_number(source)
-            label = f"Source {index}" + (f" - page {page}" if page is not None else "")
-            st.markdown(f"**{label}**")
-            st.write(get_document_text(source))
-        if image_count:
-            st.caption(
-                f"{image_count} image(s) were retrieved. The configured answer model "
-                "cannot inspect images, so they are not included in the answer."
-            )
+            if isinstance(source, dict):
+                label = source.get("source_id", f"Source {index}")
+                page = source.get("page_number")
+                content_type = source.get("content_type", "unknown")
+                filename = source.get("filename", "unknown")
+                page_text = f" - page {page}" if page is not None else ""
+                st.markdown(f"**{label}{page_text}**")
+                st.caption(f"{content_type} · {filename}")
+            else:
+                page = get_page_number(source)
+                label = f"Source {index}" + (f" - page {page}" if page is not None else "")
+                st.markdown(f"**{label}**")
+                st.write(get_document_text(source))
 
 
 st.set_page_config(page_title="Multimodal RAG Chat", page_icon="📚", layout="centered")
@@ -68,11 +71,14 @@ if question:
 
     try:
         with st.spinner("Searching your documents and generating an answer..."):
-            result = get_rag_chain().invoke(question)
-            answer = str(result["response"])
-            context = result.get("context", {})
-            sources = context.get("texts", [])
-            image_count = len(context.get("images", []))
+            result = get_rag_handler()(question)
+            if not isinstance(result, dict) or "answer" not in result or "sources" not in result:
+                raise TypeError(
+                    "The loaded RAG pipeline returned an invalid result. "
+                    "Restart Streamlit to load the updated pipeline."
+                )
+            answer = str(result["answer"])
+            sources = result["sources"]
     except Exception as error:
         st.error("The RAG request failed. Check that Ollama is running and the vector store is available.")
         st.exception(error)
@@ -82,7 +88,6 @@ if question:
                 "role": "assistant",
                 "content": answer,
                 "sources": sources,
-                "image_count": image_count,
             }
         )
 
@@ -91,4 +96,4 @@ with conversation.container(height=520, border=True):
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
             if message["role"] == "assistant":
-                render_sources(message.get("sources", []), message.get("image_count", 0))
+                render_sources(message.get("sources", []))

@@ -300,14 +300,14 @@ def answer_question(question):
         "sources": sources
     }
 
-def ask_rag(question):
+def ask_rag(question) -> dict:
     logger.info("Question Asked  %s", question)
 
     # Input Guard - to check the input
     input_is_safe, _ = check_input(question)
     if not input_is_safe:
         logger.info("!!!!Warning for the question, as it is not safe : %s", question)
-        return REFUSAL_MESSAGE
+        return {"answer": REFUSAL_MESSAGE, "sources": []}
 
 
     result = answer_question(question)
@@ -315,7 +315,7 @@ def ask_rag(question):
     # output guard - to check if agent gives safe answer 
     output_is_safe, _ = check_output(result["answer"])
     if not output_is_safe:
-        return REFUSAL_MESSAGE
+        return {"answer": REFUSAL_MESSAGE, "sources": []}
 
 
     print("\nAnswer:")
@@ -336,6 +336,7 @@ def ask_rag(question):
         )
         logger.info("✅ Source  %s | %s | %s | %s", source["source_id"], source["content_type"], source["filename"], source["page_number"])
 
+    return result
 
 # def ask_rag(question):
 #     "Responding back the USER with the required answer."
