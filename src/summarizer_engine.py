@@ -8,20 +8,34 @@ import base64
 from pathlib import Path
 import mimetypes
 from logger import get_logger
+from langchain_groq import ChatGroq
 
 logger = get_logger(__name__)
 
+
 # Text and table summarization model
-text_model = ChatOllama(
-    model="qwen3:1.7b",
-    temperature=0
+text_model = ChatGroq(
+    model="openai/gpt-oss-20b",
+    temperature=0,
+    max_tokens=1024
 )
 
+# text_model = ChatOllama(
+#     model="qwen3:1.7b",
+#     temperature=0
+# )
+
 # Image summarization model
-vision_model = ChatOllama(
-    model="moondream:1.8b",
-    temperature=0
+vision_model = ChatGroq(
+    model="qwen/qwen3.8-27b",
+    temperature=0,
+    max_tokens=1024
 )
+
+# vision_model = ChatOllama(
+#     model="moondream:1.8b",
+#     temperature=0
+# )
 
 output_parser = StrOutputParser()
 

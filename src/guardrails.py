@@ -25,6 +25,7 @@ _guard_llm = ChatGroq(
     model=GUARD_MODEL_NAME,
     temperature=0,
     model_kwargs={"response_format": {"type": "json_object"}},
+    max_tokens=100
 )
 
 

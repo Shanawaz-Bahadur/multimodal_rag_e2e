@@ -1,3 +1,5 @@
+# Command to run the application python -m streamlit run app.py
+
 import importlib
 import sys
 from pathlib import Path
@@ -55,8 +57,8 @@ st.caption("Ask questions about the document indexed in your local RAG pipeline.
 
 with st.sidebar:
     st.subheader("RAG backend")
-    st.write("Local LangChain pipeline · Chroma · Ollama")
-    st.caption("Start Ollama and make sure the configured embedding and chat models are available.")
+    st.write("LangChain pipeline · Qdrant · Groq chat · Ollama embeddings")
+    st.caption("Check that Groq credentials, Ollama embeddings, and the Qdrant vector store are available.")
     if st.button("Clear conversation", use_container_width=True):
         st.session_state.messages = []
         st.rerun()
@@ -80,7 +82,7 @@ if question:
             answer = str(result["answer"])
             sources = result["sources"]
     except Exception as error:
-        st.error("The RAG request failed. Check that Ollama is running and the vector store is available.")
+        st.error("The RAG request failed. Check GROQ_API_KEY, the configured Groq model IDs, Ollama, and Qdrant.")
         st.exception(error)
     else:
         st.session_state.messages.append(

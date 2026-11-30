@@ -7,7 +7,7 @@ import binascii
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableLambda, RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
-from langchain_ollama import ChatOllama
+# from langchain_ollama import ChatOllama
 from src.vector_store import add_to_retriever
 # from src.config import LLM_NAME
 from logger import get_logger
