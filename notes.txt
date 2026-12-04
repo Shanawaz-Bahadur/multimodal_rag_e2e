@@ -183,6 +183,8 @@ Video 14 - Docker (Building images and container and deploy RAG application)
             - Image -> Elastic Container Resgistry
             - Machine -> EC2 (Elastic Cloud Compute)
 
+        5. CICD
+
 
 Learning:
     1. If there is any tuple error, then check for the extra comma at the end of the line as this comma converts the variable into tuple
@@ -191,7 +193,17 @@ Learning:
         i. Replaced InMemoryStore with Persistent memory on the current directory and 
         ii. before asking for the retriever we check whether the vectorstore is present on the Qdrant vectorstore if present, then fetch the vector store from the Qdrant DB
 
+ - Phase wise implementation of the application
 
+        Phase 1: Create React + TypeScript frontend.
+        Phase 2: Create FastAPI backend.
+        Phase 3: Integrate the existing RAG pipeline with FastAPI.
+        Phase 4: Implement PDF upload and background ingestion.
+        Phase 5: Build the React chat and document-management UI.
+        Phase 6: Containerize frontend, backend and worker.
+        Phase 7: Run everything through Docker Compose.
+        Phase 8: Implement GitHub Actions CI/CD.
+        Phase 9: Deploy through AWS ECR and EC2.
 
 
 ======================================= AI App Deployment ====================================
