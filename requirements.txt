@@ -24,3 +24,9 @@ unstructured[all-docs] # For pdf-miner
 unstructured-inference
 pytesseract # Error in pixCreateNoInit: pixdata_malloc fail for data Error in pixCreate.
 
+fastapi
+uvicorn[standard]
+python-multipart
+httpx
+pytest
+

@@ -250,6 +250,8 @@ def answer_question(question):
     retriever = get_retriever()
     retrieved_docs = retriever.invoke(question)
 
+    logger.info("✅ Retrieved Context %s ❔for the questions - %s",retrieved_docs, question)
+
     # Step 2: Check whether anything was retrieved
     if not retrieved_docs:
         return {

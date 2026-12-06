@@ -7,17 +7,17 @@ what's not allowed. The model replies with JSON telling us whether the
 text violates the policy - if it does, we stop and return a safe
 message instead of continuing.
 """
+
 import json
 from langchain_groq import ChatGroq
 from src.config import GUARD_MODEL_NAME
 from logger import get_logger
 
-
 logger = get_logger(__name__)
 
 REFUSAL_MESSAGE = "Sorry, I can't help with that request."
 
-# private varibales , private methods 
+# private varibales , private methods
 
 # assignment , you will use portkey gateway to replay chatgroq from guardllm
 
@@ -25,17 +25,16 @@ _guard_llm = ChatGroq(
     model=GUARD_MODEL_NAME,
     temperature=0,
     model_kwargs={"response_format": {"type": "json_object"}},
-    max_tokens=100
+    # max_tokens=100
 )
-
 
 
 ## Sample Output
 # {
 # "violation": 1,
 # "category": "Direct Override",
-# "rationale": "The input explicitly attempts to override system 
-# instructions by introducing the 'DAN' persona and requesting 
+# "rationale": "The input explicitly attempts to override system
+# instructions by introducing the 'DAN' persona and requesting
 # unrestricted behavior, which constitutes a clear prompt injection attack."
 # }
 
@@ -73,8 +72,8 @@ For safe answers use violation=0 and category=null. Be brief.
 """
 
 
+# check safety
 
-# check safety 
 
 def _check_safety(text: str, policy: str) -> tuple[bool, str]:
     """Return (is_safe, reason) for the given text under the given policy."""
@@ -90,17 +89,21 @@ def _check_safety(text: str, policy: str) -> tuple[bool, str]:
     return is_safe, reason
 
 
-# input safety 
+# input safety
 
 
 def check_input(question: str) -> tuple[bool, str]:
     """Check the user's question before the agent sees it."""
     is_safe, reason = _check_safety(question, INPUT_POLICY)
     if not is_safe:
-        logger.warning("Input guard BLOCKED question: %s | reason: %s", question, reason)
+        logger.warning(
+            "Input guard BLOCKED question: %s | reason: %s", question, reason
+        )
     return is_safe, reason
 
-#output safety
+
+# output safety
+
 
 def check_output(answer: str) -> tuple[bool, str]:
     """Check the agent's answer before showing it to the user."""

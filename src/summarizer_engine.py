@@ -9,35 +9,19 @@ from pathlib import Path
 import mimetypes
 from logger import get_logger
 from langchain_groq import ChatGroq
+from src.config import TEXT_SUMMARIZER_MODEL_NAME, VISION_MODEL_NAME
 
 logger = get_logger(__name__)
 
 
 # Text and table summarization model
-text_model = ChatGroq(
-    model="openai/gpt-oss-20b",
-    temperature=0,
-    max_tokens=1024
-)
-
-# text_model = ChatOllama(
-#     model="qwen3:1.7b",
-#     temperature=0
-# )
+text_model = ChatGroq(model=TEXT_SUMMARIZER_MODEL_NAME, temperature=0)
 
 # Image summarization model
-vision_model = ChatGroq(
-    model="qwen/qwen3.8-27b",
-    temperature=0,
-    max_tokens=1024
-)
-
-# vision_model = ChatOllama(
-#     model="moondream:1.8b",
-#     temperature=0
-# )
+vision_model = ChatGroq(model=VISION_MODEL_NAME, temperature=0)
 
 output_parser = StrOutputParser()
+
 
 def get_text_summary(text_docs):
     logger.info("Creating text summary")
@@ -58,28 +42,19 @@ def get_text_summary(text_docs):
     {text}
     """
 
-    text_prompt_template = ChatPromptTemplate.from_template(
-        text_prompt
-    )
+    text_prompt_template = ChatPromptTemplate.from_template(text_prompt)
 
-    text_summary_chain = (
-        text_prompt_template
-        | text_model
-        | output_parser
-    )
+    text_summary_chain = text_prompt_template | text_model | output_parser
 
     # Calling LLM to create the summary for text
 
     text_summaries = text_summary_chain.batch(
-        [
-            doc.page_content
-            for doc in text_docs
-        ],
-        config={"max_concurrency": 2}
+        [doc.page_content for doc in text_docs], config={"max_concurrency": 2}
     )
 
     logger.info("✅ Completed generating the text summary")
     return text_summaries
+
 
 def get_table_summary(table_docs):
     # Setup to create Summary for table
@@ -105,34 +80,26 @@ def get_table_summary(table_docs):
         {table_html}
     """
 
-    table_prompt_template = ChatPromptTemplate.from_template(
-        table_prompt
-    )
+    table_prompt_template = ChatPromptTemplate.from_template(table_prompt)
 
-    table_summary_chain = (
-        table_prompt_template
-        | text_model
-        | output_parser
-    )
+    table_summary_chain = table_prompt_template | text_model | output_parser
 
     # Calling LLM to create the summary for Table
 
     table_inputs = [
         {
             "table_text": doc.page_content,
-            "table_html": doc.metadata.get(
-                "text_as_html", "Not available"
-            )
+            "table_html": doc.metadata.get("text_as_html", "Not available"),
         }
         for doc in table_docs
     ]
 
     table_summaries = table_summary_chain.batch(
-        table_inputs,
-        config={"max_concurrency": 2}
+        table_inputs, config={"max_concurrency": 2}
     )
     logger.info("✅ Completed generating the Table summary")
     return table_summaries
+
 
 # Setup to create Summary for Image
 def summarize_image(doc):
@@ -146,9 +113,7 @@ def summarize_image(doc):
 
         image_bytes = Path(image_path).read_bytes()
 
-        image_b64 = base64.b64encode(
-            image_bytes
-        ).decode("utf-8")
+        image_b64 = base64.b64encode(image_bytes).decode("utf-8")
 
     if not image_b64:
         raise ValueError("Image data not found.")
@@ -157,11 +122,7 @@ def summarize_image(doc):
     mime_type = doc.metadata.get("image_mime_type")
 
     if not mime_type:
-        mime_type = (
-            mimetypes.guess_type(image_path)[0]
-            if image_path
-            else None
-        )
+        mime_type = mimetypes.guess_type(image_path)[0] if image_path else None
 
     mime_type = mime_type or "image/jpeg"
 
@@ -183,13 +144,9 @@ def summarize_image(doc):
                 4. Preserve relevant facts and labels.
                 5. Do not make assumptions.
                 6. Return only the description.
-                """
+                """,
             },
-            {
-                "type": "image",
-                "base64": image_b64,
-                "mime_type": mime_type
-            }
+            {"type": "image", "base64": image_b64, "mime_type": mime_type},
         ]
     )
 
@@ -197,16 +154,14 @@ def summarize_image(doc):
 
     return output_parser.invoke(response)
 
+
 def get_image_summary(image_docs):
     # Calling LLM to create the summary for image
     logger.info("Creating Image summary")
-    image_summaries = [
-        summarize_image(doc)
-        for doc in image_docs
-    ]
+    image_summaries = [summarize_image(doc) for doc in image_docs]
     logger.info("✅ Completed generating the Image summary")
     return image_summaries
-    
+
 
 # from langchain_core.prompts import ChatPromptTemplate
 # from langchain_ollama import ChatOllama
@@ -283,7 +238,3 @@ def get_image_summary(image_docs):
 #     image_summaries = chain.batch(images_b64)
 #     print("image_summary", image_summaries)
 #     return image_summaries, images_b64
-
-
-
-

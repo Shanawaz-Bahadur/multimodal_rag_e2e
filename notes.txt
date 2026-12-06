@@ -192,11 +192,16 @@ Learning:
     3. As we have 2 different pipeline first for building the vector store + original documents(Parent doc) and second for asking the question to the LLM, so each time asking the question it was creating the vector store and Parent store so to resolve this:         
         i. Replaced InMemoryStore with Persistent memory on the current directory and 
         ii. before asking for the retriever we check whether the vectorstore is present on the Qdrant vectorstore if present, then fetch the vector store from the Qdrant DB
+    4. text_model and vision_model gets used twice, first to summarize the text and vision and second to get the final output
+    5. Why to use Pydantic - Request validation, Type safety, Structured API contracts, Automatic OpenAPI documentation.
+    6. Why to use health-check APIs - In a production application, we need to know whether the backend is running.
+    7. Why to use Nginx Reverse proxy -  sits between client devices and backend servers, receiving client requests(http, https, curl) and forwarding them to the appropriate backend service(/node_app, /python_app)
 
  - Phase wise implementation of the application
 
         Phase 1: Create React + TypeScript frontend.
         Phase 2: Create FastAPI backend.
+            - we will make your application capable of accepting multiple PDFs rather than relying only on your predefined PDF.
         Phase 3: Integrate the existing RAG pipeline with FastAPI.
         Phase 4: Implement PDF upload and background ingestion.
         Phase 5: Build the React chat and document-management UI.

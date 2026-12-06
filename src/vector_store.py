@@ -3,7 +3,12 @@
 import uuid
 from langchain_ollama import OllamaEmbeddings
 from langchain_qdrant import QdrantVectorStore
-from src.config import EMBEDDING_MODEL_NAME, QDRANT_COLLECTION_NAME, QDRANT_URL, QDRANT_API_KEY
+from src.config import (
+    EMBEDDING_MODEL_NAME,
+    QDRANT_COLLECTION_NAME,
+    QDRANT_URL,
+    QDRANT_API_KEY,
+)
 from langchain_core.documents import Document
 from langchain_core.stores import InMemoryStore
 from langchain_classic.retrievers.multi_vector import MultiVectorRetriever
@@ -13,16 +18,7 @@ from langchain_classic.storage import LocalFileStore, create_kv_docstore
 
 logger = get_logger(__name__)
 
-# EMBEDDING_MODEL_NAME="locusai/all-minilm-l6-v2:latest"
-# # Qdrant Cloud Credential
-# QDRANT_API_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhY2Nlc3MiOiJtIiwic3ViamVjdCI6ImFwaS1rZXk6ZjdmNzA4NjktZjViMC00ODI2LTk3ZDEtMmU4ZTBjYzYwYTM2In0.6elMdjaFkTc5Qx8dpX-aftpYFDwmc-9cqy79V8av1QA"
-# QDRANT_URL="https://0dfd15cf-81c1-4a11-80a5-3f9e26f36ea2.sa-east-1-0.aws.cloud.qdrant.io"
-# QDRANT_COLLECTION_NAME="Multimodal_RAG1"
-
-
-embeddings = OllamaEmbeddings(
-    model=EMBEDDING_MODEL_NAME
-)
+embeddings = OllamaEmbeddings(model=EMBEDDING_MODEL_NAME)
 
 id_key = "doc_id"
 
@@ -34,8 +30,12 @@ store = create_kv_docstore(LocalFileStore(PARENT_DOCS_PATH))
 # Initialize only once
 vectorstore = None
 
+
 def add_to_retriever(original_docs, summaries, content_type):
-    logger.info("Adding Summaries into the Qdrant DB and original_docs into InMemoryStore for context_type: %s", content_type)
+    logger.info(
+        "Adding Summaries into the Qdrant DB and original_docs into InMemoryStore for context_type: %s",
+        content_type,
+    )
     global vectorstore
 
     if not original_docs:
@@ -44,19 +44,13 @@ def add_to_retriever(original_docs, summaries, content_type):
     if len(original_docs) != len(summaries):
         raise ValueError("Length mismatch")
 
-    ids = [
-        str(uuid.uuid4())
-        for _ in original_docs
-    ]
+    ids = [str(uuid.uuid4()) for _ in original_docs]
 
     # Create child summary documents
     summary_docs = [
         Document(
             page_content=summaries[i],
-            metadata={
-                id_key: ids[i],
-                "content_type": content_type
-            }
+            metadata={id_key: ids[i], "content_type": content_type},
         )
         for i in range(len(summaries))
     ]
@@ -69,7 +63,7 @@ def add_to_retriever(original_docs, summaries, content_type):
             embedding=embeddings,
             url=QDRANT_URL,
             api_key=QDRANT_API_KEY,
-            collection_name=QDRANT_COLLECTION_NAME
+            collection_name=QDRANT_COLLECTION_NAME,
         )
 
     else:
@@ -78,12 +72,15 @@ def add_to_retriever(original_docs, summaries, content_type):
         vectorstore.add_documents(summary_docs)
 
     # Store parent documents
-    store.mset(
-        list(zip(ids, original_docs))
-    )
+    store.mset(list(zip(ids, original_docs)))
 
-    logger.info("✅Successfuly Added vectorstore and docstore having no. of docs %d for %s documents",len(summary_docs), content_type )
+    logger.info(
+        "✅Successfuly Added vectorstore and docstore having no. of docs %d for %s documents",
+        len(summary_docs),
+        content_type,
+    )
     print(f"Added {len(summary_docs)} {content_type} documents.")
+
 
 def get_retriever():
     logger.info("Initializing MultiVectorRetriever")
@@ -101,10 +98,11 @@ def get_retriever():
         vectorstore=vectorstore,
         docstore=store,
         id_key=id_key,
-        search_kwargs={"k": 1},
+        search_kwargs={"k": 3},
     )
     logger.info("✅ MultiVectorRetriever Initiazed Successfully")
     return retriever
+
 
 # import uuid
 # from langchain_core.documents import Document
@@ -164,7 +162,7 @@ def get_retriever():
 #         saved_documents = pickle.load(f)
 
 #     store.mset(list(saved_documents.items()))
-  
+
 #     print("Existing vector store and original documents loaded.")
 # else:
 #     print("No saved original documents found. Index your documents first.")
@@ -182,7 +180,7 @@ def get_retriever():
 #         )
 #         for doc_id, summary in zip(ids, summaries)
 #     ]
-    
+
 #     # Storing into the vector store
 #     vector_store.add_documents(summary_docs)
 
@@ -206,8 +204,3 @@ def get_retriever():
 #         pickle.dump(saved_documents, f)
 
 #     print(f"Added {len(originals)} documents.")
-
-
-
-
-

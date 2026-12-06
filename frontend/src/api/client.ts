@@ -6,9 +6,38 @@ import type {
   UploadResponse,
 } from '../types';
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+// const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+const API_BASE_URL =import.meta.env.VITE_API_BASE_URL || "/api/v1";
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
 const MAX_UPLOAD_MB = Number(import.meta.env.VITE_MAX_UPLOAD_MB || 20);
+
+
+export async function sendChatMessage(
+  question: string
+) {
+  const response = await fetch(
+    `${API_BASE_URL}/chat`,
+    {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify({
+        question,
+      }),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `API request failed: ${response.status}`
+    );
+  }
+
+  return response.json();
+}
 
 const demoDocuments: DocumentRecord[] = [
   {
