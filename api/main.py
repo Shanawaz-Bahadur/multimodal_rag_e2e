@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from api.routes.chat import router as chat_router
 from api.routes.health import router as health_router
+from api.routes.documents import router as documents_router
 
 app = FastAPI(title="Multimodal RAG API", version="0.1.0")
 origins = [
@@ -19,3 +20,7 @@ app.add_middleware(
 )
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(chat_router, prefix="/api/v1")
+app.include_router(
+    documents_router,
+    prefix="/api/v1"
+)

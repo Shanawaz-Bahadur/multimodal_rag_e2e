@@ -31,7 +31,7 @@ store = create_kv_docstore(LocalFileStore(PARENT_DOCS_PATH))
 vectorstore = None
 
 
-def add_to_retriever(original_docs, summaries, content_type):
+def add_to_retriever(original_docs, summaries, content_type, document_id=None):
     logger.info(
         "Adding Summaries into the Qdrant DB and original_docs into InMemoryStore for context_type: %s",
         content_type,
@@ -50,10 +50,23 @@ def add_to_retriever(original_docs, summaries, content_type):
     summary_docs = [
         Document(
             page_content=summaries[i],
-            metadata={id_key: ids[i], "content_type": content_type},
+            metadata={
+                id_key: ids[i],
+                "content_type": content_type,
+                "document_id": document_id
+                or original_docs[i].metadata.get("document_id"),
+                "filename": original_docs[i].metadata.get("filename", "Unknown"),
+                "page_number": original_docs[i].metadata.get("page_number"),
+            },
         )
         for i in range(len(summaries))
     ]
+
+    for original in original_docs:
+        original.metadata["document_id"] = document_id or original.metadata.get(
+            "document_id"
+        )
+        original.metadata["content_type"] = content_type
 
     # Initialize Qdrant only once
     if vectorstore is None:

@@ -186,6 +186,9 @@ Video 14 - Docker (Building images and container and deploy RAG application)
         5. CICD
 
 
+PDF 1 - 21
+PDF 2 - 27
+
 Learning:
     1. If there is any tuple error, then check for the extra comma at the end of the line as this comma converts the variable into tuple
     2. InMemoryStore holds the original documents only in RAM
@@ -197,6 +200,10 @@ Learning:
     6. Why to use health-check APIs - In a production application, we need to know whether the backend is running.
     7. Why to use Nginx Reverse proxy -  sits between client devices and backend servers, receiving client requests(http, https, curl) and forwarding them to the appropriate backend service(/node_app, /python_app)
 
+    - 'error': {'message': 'Invalid API Key', 'type': 'invalid_request_error', 'code': 'invalid_api_key'}
+        - To resolve this error first run this command to remove the cached GROQ_API_KEY - Remove-Item Env:GROQ_API_KEY -ErrorAction SilentlyContinue and then restart the server
+
+
  - Phase wise implementation of the application
 
         Phase 1: Create React + TypeScript frontend.
@@ -204,6 +211,7 @@ Learning:
             - we will make your application capable of accepting multiple PDFs rather than relying only on your predefined PDF.
         Phase 3: Integrate the existing RAG pipeline with FastAPI.
         Phase 4: Implement PDF upload and background ingestion.
+            - Uploaded the document into the Local SQL Folder - storage
         Phase 5: Build the React chat and document-management UI.
         Phase 6: Containerize frontend, backend and worker.
         Phase 7: Run everything through Docker Compose.

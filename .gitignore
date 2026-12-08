@@ -8,3 +8,4 @@ logs
 __pycache__
 parent_docs
 .env.docker
+storage/
