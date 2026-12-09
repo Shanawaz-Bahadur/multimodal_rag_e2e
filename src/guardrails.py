@@ -96,9 +96,7 @@ def check_input(question: str) -> tuple[bool, str]:
     """Check the user's question before the agent sees it."""
     is_safe, reason = _check_safety(question, INPUT_POLICY)
     if not is_safe:
-        logger.warning(
-            "Input guard BLOCKED question: %s | reason: %s", question, reason
-        )
+        logger.warning("Input guardrail rejected a request")
     return is_safe, reason
 
 

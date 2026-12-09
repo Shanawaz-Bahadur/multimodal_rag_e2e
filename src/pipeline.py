@@ -7,8 +7,10 @@ import binascii
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableLambda, RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
+
 # from langchain_ollama import ChatOllama
 from src.vector_store import add_to_retriever
+
 # from src.config import LLM_NAME
 from logger import get_logger
 from src.guardrails import check_input, REFUSAL_MESSAGE, check_output
@@ -66,7 +68,8 @@ logger = get_logger(__name__)
 
 #     logger.info("Vector Store %s", vector_store)
 
-    # print("Summary generated - ", table_summaries, text_summaries, image_summaries)
+# print("Summary generated - ", table_summaries, text_summaries, image_summaries)
+
 
 def build_DB():
     """
@@ -82,46 +85,26 @@ def build_DB():
     chunks = splitting_doc(str(source_path))
 
     text_docs, table_docs, image_docs = split_docs(
-        chunks,
-        source_path=str(source_path),
-        document_id=document_id,
-        filename=filename
+        chunks, source_path=str(source_path), document_id=document_id, filename=filename
     )
 
     if text_docs:
         text_summaries = get_text_summary(text_docs)
 
-        add_to_retriever(
-            text_docs,
-            text_summaries,
-            "text",
-            document_id=document_id
-        )
+        add_to_retriever(text_docs, text_summaries, "text", document_id=document_id)
 
     if table_docs:
         table_summaries = get_table_summary(table_docs)
 
-        add_to_retriever(
-            table_docs,
-            table_summaries,
-            "table",
-            document_id=document_id
-        )
+        add_to_retriever(table_docs, table_summaries, "table", document_id=document_id)
 
     if image_docs:
         image_summaries = get_image_summary(image_docs)
 
-        add_to_retriever(
-            image_docs,
-            image_summaries,
-            "image",
-            document_id=document_id
-        )
+        add_to_retriever(image_docs, image_summaries, "image", document_id=document_id)
 
-    logger.info(
-        "Legacy document indexing completed. document_id=%s",
-        document_id
-    )
+    logger.info("Legacy document indexing completed. document_id=%s", document_id)
+
 
 def prepare_context(retrieved_docs):
 
@@ -134,16 +117,10 @@ def prepare_context(retrieved_docs):
         source_id = f"Source {i + 1}"
         metadata = doc.metadata
 
-        content_type = metadata.get(
-            "content_type",
-            "text"
-        )
+        content_type = metadata.get("content_type", "text")
         page_number = metadata.get("page_number", "Unknown")
 
-        filename = metadata.get(
-            "filename",
-            metadata.get("source", "Unknown")
-        )
+        filename = metadata.get("filename", metadata.get("source", "Unknown"))
 
         # Source information
         source_info = f"""
@@ -153,12 +130,14 @@ def prepare_context(retrieved_docs):
             Page Number: {page_number}
         """
 
-        sources.append({
-            "source_id": source_id,
-            "content_type": content_type,
-            "filename": filename,
-            "page_number": page_number
-        })
+        sources.append(
+            {
+                "source_id": source_id,
+                "content_type": content_type,
+                "filename": filename,
+                "page_number": page_number,
+            }
+        )
 
         # Text and table documents
         if content_type in ["text", "table"]:
@@ -171,19 +150,16 @@ def prepare_context(retrieved_docs):
                 table_html = metadata.get("text_as_html")
 
                 if table_html:
-                    document_content += (
-                        "\n\nTable HTML:\n"
-                        + table_html[:12000]
-                    )
+                    document_content += "\n\nTable HTML:\n" + table_html[:12000]
 
-            content_blocks.append({
-                "type": "text",
-                "text": (
-                    source_info
-                    + "\nDocument Content:\n"
-                    + document_content[:12000]
-                )
-            })
+            content_blocks.append(
+                {
+                    "type": "text",
+                    "text": (
+                        source_info + "\nDocument Content:\n" + document_content[:12000]
+                    ),
+                }
+            )
 
         # Image documents
         elif content_type == "image":
@@ -199,9 +175,7 @@ def prepare_context(retrieved_docs):
 
                 image_bytes = Path(image_path).read_bytes()
 
-                image_b64 = base64.b64encode(
-                    image_bytes
-                ).decode("utf-8")
+                image_b64 = base64.b64encode(image_bytes).decode("utf-8")
 
             if image_b64:
 
@@ -210,43 +184,36 @@ def prepare_context(retrieved_docs):
 
                     image_b64 = image_b64.split(",", 1)[1]
 
-                mime_type = metadata.get(
-                    "image_mime_type"
-                )
+                mime_type = metadata.get("image_mime_type")
 
                 if not mime_type and image_path:
 
-                    mime_type = mimetypes.guess_type(
-                        image_path
-                    )[0]
+                    mime_type = mimetypes.guess_type(image_path)[0]
 
                 mime_type = mime_type or "image/jpeg"
 
-                content_blocks.append({
-                    "type": "text",
-                    "text": (
-                        source_info
-                        + "\nImage content is attached below."
-                    )
-                })
+                content_blocks.append(
+                    {
+                        "type": "text",
+                        "text": (source_info + "\nImage content is attached below."),
+                    }
+                )
 
-                content_blocks.append({
-                    "type": "image",
-                    "base64": image_b64,
-                    "mime_type": mime_type
-                })
+                content_blocks.append(
+                    {"type": "image", "base64": image_b64, "mime_type": mime_type}
+                )
 
             else:
 
                 # Use the image summary if the actual image is unavailable
-                content_blocks.append({
-                    "type": "text",
-                    "text": (
-                        source_info
-                        + "\nImage Description:\n"
-                        + doc.page_content
-                    )
-                })
+                content_blocks.append(
+                    {
+                        "type": "text",
+                        "text": (
+                            source_info + "\nImage Description:\n" + doc.page_content
+                        ),
+                    }
+                )
 
     return content_blocks, sources, contains_images
 
@@ -270,49 +237,42 @@ Follow these rules:
 7. Do not cite sources that do not support your answer.
 """
 
+
 def answer_question(question):
 
     # Step 1: Retrieve relevant documents
     retriever = get_retriever()
     retrieved_docs = retriever.invoke(question)
 
-    logger.info("✅ Retrieved Context %s ❔for the questions - %s",retrieved_docs, question)
+    logger.info("Retrieved %d parent documents", len(retrieved_docs))
 
     # Step 2: Check whether anything was retrieved
     if not retrieved_docs:
         return {
             "answer": (
-                "I could not find relevant information "
-                "in the provided documents."
+                "I could not find relevant information " "in the provided documents."
             ),
-            "sources": []
+            "sources": [],
         }
 
     # Step 3: Prepare multimodal context
-    context_blocks, sources, contains_images = (
-        prepare_context(retrieved_docs)
+    context_blocks, sources, contains_images = prepare_context(retrieved_docs)
+    logger.info(
+        "Prepared multimodal context: blocks=%d, sources=%d, images=%s",
+        len(context_blocks),
+        len(sources),
+        contains_images,
     )
-    logger.info("✅ Prepared Context %s - %s - %s", context_blocks, sources, contains_images)
 
     # Step 4: Create messages
     messages = [
-
-        SystemMessage(
-            content=SYSTEM_PROMPT
-        ),
-
+        SystemMessage(content=SYSTEM_PROMPT),
         HumanMessage(
             content=[
                 *context_blocks,
-                {
-                    "type": "text",
-                    "text": (
-                        "\n\nUser Question:\n"
-                        + question
-                    )
-                }
+                {"type": "text", "text": ("\n\nUser Question:\n" + question)},
             ]
-        )
+        ),
     ]
 
     # Step 5: Select the appropriate LLM
@@ -323,13 +283,11 @@ def answer_question(question):
         response = text_model.invoke(messages)
 
     # Step 6: Return answer and sources
-    return {
-        "answer": response.content,
-        "sources": sources
-    }
+    return {"answer": response.content, "sources": sources}
+
 
 def ask_rag(question) -> dict:
-    logger.info("Question Asked  %s", question)
+    logger.info("Received a new RAG request")
 
     # Input Guard - to check the input
     input_is_safe, _ = check_input(question)
@@ -337,19 +295,20 @@ def ask_rag(question) -> dict:
         logger.info("!!!!Warning for the question, as it is not safe : %s", question)
         return {"answer": REFUSAL_MESSAGE, "sources": []}
 
-
     result = answer_question(question)
 
-    # output guard - to check if agent gives safe answer 
+    # output guard - to check if agent gives safe answer
     output_is_safe, _ = check_output(result["answer"])
     if not output_is_safe:
         return {"answer": REFUSAL_MESSAGE, "sources": []}
 
-
     print("\nAnswer:")
     print(result["answer"])
 
-    logger.info("✅ LLM Final Answer  %s", result["answer"])
+    logger.info(
+    "RAG response generated successfully with %d sources",
+    len(result["sources"])
+)
     print("\nSources:")
 
     for source in result["sources"]:
@@ -360,11 +319,18 @@ def ask_rag(question) -> dict:
             "|",
             source["filename"],
             "| Page:",
-            source["page_number"]
+            source["page_number"],
         )
-        logger.info("✅ Source  %s | %s | %s | %s", source["source_id"], source["content_type"], source["filename"], source["page_number"])
+        logger.info(
+            "✅ Source  %s | %s | %s | %s",
+            source["source_id"],
+            source["content_type"],
+            source["filename"],
+            source["page_number"],
+        )
 
     return result
+
 
 # def ask_rag(question):
 #     "Responding back the USER with the required answer."
@@ -464,15 +430,12 @@ def ask_rag(question) -> dict:
 #         No images are visually available to you, even if the question or context references figures. Do not
 #         invent, describe the visual appearance of, or link to any image (e.g. no markdown image syntax or URLs) \u2014
 #         answer using only the textual context, and say NO if the question truly requires seeing an image.
-#         Instead of guessing the response, If the answer isn't in the retrievd context, say I don't know 
+#         Instead of guessing the response, If the answer isn't in the retrievd context, say I don't know
 #         Context: {context_text}
 #         Question: {user_question}
 #         """
 #     logger.info("Final Prompt providing to the LLM: %s",ChatPromptTemplate.from_template(prompt_template).messages[0].prompt.template)
 #     return ChatPromptTemplate.from_template(prompt_template)
-
-
-
 
 
 # def ask_rag(question: str):
@@ -483,7 +446,7 @@ def ask_rag(question) -> dict:
 #     chain = (
 #         {"context": retriever | RunnableLambda(parse_docs), # Why RunnableLambda(parse_docs)?: The key reason is that parse_docs is a normal Python function, while RunnableLambda(parse_docs) converts that function into a LangChain Runnable that can participate in an LCEL chain.
 #          "question": RunnablePassthrough()} # RunnablePassthrough: Pass the original input through without changing it. This is necessary because the retriever consumes the question, but you also need the original question later when constructing the prompt.
-#         | RunnableLambda(build_prompt) # So whatever this dictionary produces is passed to build_prompt() func 
+#         | RunnableLambda(build_prompt) # So whatever this dictionary produces is passed to build_prompt() func
 #         | answer_model
 #         | StrOutputParser()
 #     )
@@ -513,11 +476,9 @@ def ask_rag(question) -> dict:
 #         print("[image retrieved, not shown to model]")
 #         # display_base64_image(_)
 
-#     # output guard - to check if agent gives safe answer 
+#     # output guard - to check if agent gives safe answer
 #     output_is_safe, _ = check_output(response["response"])
 #     if not output_is_safe:
 #         return REFUSAL_MESSAGE
 
 #     return f"Response from LLM : {response['response']} with the context: {response['context']}"
-
-
