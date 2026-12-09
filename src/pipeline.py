@@ -23,6 +23,7 @@ import mimetypes
 from pathlib import Path
 from langchain_core.messages import HumanMessage, SystemMessage
 from src.summarizer_engine import vision_model, text_model
+import uuid
 
 logger = get_logger(__name__)
 
@@ -302,14 +303,9 @@ def ask_rag(question) -> dict:
     if not output_is_safe:
         return {"answer": REFUSAL_MESSAGE, "sources": []}
 
-    print("\nAnswer:")
-    print(result["answer"])
-
     logger.info(
-    "RAG response generated successfully with %d sources",
-    len(result["sources"])
-)
-    print("\nSources:")
+        "RAG response generated successfully with %d sources", len(result["sources"])
+    )
 
     for source in result["sources"]:
         print(
