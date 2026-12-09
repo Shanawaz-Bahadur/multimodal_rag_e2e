@@ -53,4 +53,4 @@ class DocumentListResponse(BaseModel):
 
 
 class DocumentResponse(DocumentItem):
-    stored_path: str
+    pass

@@ -211,7 +211,7 @@ Learning:
             - we will make your application capable of accepting multiple PDFs rather than relying only on your predefined PDF.
         Phase 3: Integrate the existing RAG pipeline with FastAPI.
         Phase 4: Implement PDF upload and background ingestion.
-            - Uploaded the document into the Local SQL Folder - storage
+            - Uploaded the document into the Local SQL Folder - storage using LocalFileStore from langchain
         Phase 5: Build the React chat and document-management UI.
         Phase 6: Containerize frontend, backend and worker.
         Phase 7: Run everything through Docker Compose.

@@ -6,6 +6,8 @@ from src.summarizer_engine import (
 )
 from src.vector_store import add_to_retriever
 
+# PDF extraction and multimodal indexing.
+
 def ingest_pdf(file_path: str, document_id: str, filename: str) -> dict:
     """
     Parse one PDF, generate text/table/image summaries, and index them.

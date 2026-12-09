@@ -14,6 +14,8 @@ from api.services.document_registry import (
     initialize_registry,
 )
 
+# upload, list and status endpoints.
+
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -31,7 +33,6 @@ def upload_document(file: UploadFile = File(...)):
     if Path(original_name).suffix.lower() != ".pdf":
         raise HTTPException(status_code=415, detail="Only PDF files are supported.")
 
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     document_id = str(uuid.uuid4())
     destination = UPLOAD_DIR / f"{document_id}.pdf"
@@ -68,7 +69,7 @@ def upload_document(file: UploadFile = File(...)):
         try:
             metrics = ingest_pdf(str(destination), document_id, original_name)
             update_status(document_id, "completed")
-        except Exception as exc:
+        except Exception:
             logger.exception(
                 "Document ingestion failed for document_id=%s", document_id
             )
@@ -110,6 +111,11 @@ def get_documents():
 @router.get("/{document_id}", response_model=DocumentResponse)
 def get_document_status(document_id: str):
     record = get_document(document_id)
+
     if not record:
         raise HTTPException(status_code=404, detail="Document not found.")
+
+    # Never expose internal server filesystem paths.
+    record.pop("stored_path", None)
+
     return DocumentResponse(**record)

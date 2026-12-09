@@ -69,32 +69,58 @@ logger = get_logger(__name__)
     # print("Summary generated - ", table_summaries, text_summaries, image_summaries)
 
 def build_DB():
-    chunks = splitting_doc(DATA_FILE_PATH)
+    """
+    Legacy indexing function for the configured DATA_FILE_PATH.
 
-    text_docs, table_docs, image_docs = split_docs(chunks)
+    New document uploads should use api.services.document_ingestion.
+    """
 
-    text_summary = get_text_summary(text_docs)
-    table_summary = get_table_summary(table_docs)
-    image_summary = get_image_summary(image_docs)
+    source_path = Path(DATA_FILE_PATH).resolve()
+    filename = source_path.name
+    document_id = str(uuid.uuid4())
 
-    # Do it only once, to add the summary and the original document into the Qdrant DB and InMemory Store resp.
+    chunks = splitting_doc(str(source_path))
 
-    add_to_retriever(
-        text_docs,
-        text_summary,
-        "text"
+    text_docs, table_docs, image_docs = split_docs(
+        chunks,
+        source_path=str(source_path),
+        document_id=document_id,
+        filename=filename
     )
 
-    add_to_retriever(
-        table_docs,
-        table_summary,
-        "table"
-    )
+    if text_docs:
+        text_summaries = get_text_summary(text_docs)
 
-    add_to_retriever(
-        image_docs,
-        image_summary,
-        "image"
+        add_to_retriever(
+            text_docs,
+            text_summaries,
+            "text",
+            document_id=document_id
+        )
+
+    if table_docs:
+        table_summaries = get_table_summary(table_docs)
+
+        add_to_retriever(
+            table_docs,
+            table_summaries,
+            "table",
+            document_id=document_id
+        )
+
+    if image_docs:
+        image_summaries = get_image_summary(image_docs)
+
+        add_to_retriever(
+            image_docs,
+            image_summaries,
+            "image",
+            document_id=document_id
+        )
+
+    logger.info(
+        "Legacy document indexing completed. document_id=%s",
+        document_id
     )
 
 def prepare_context(retrieved_docs):
