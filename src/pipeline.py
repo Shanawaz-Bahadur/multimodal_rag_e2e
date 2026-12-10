@@ -27,6 +27,7 @@ import uuid
 
 logger = get_logger(__name__)
 
+
 def build_DB():
     """
     Legacy indexing function for the configured DATA_FILE_PATH.
@@ -253,7 +254,6 @@ def ask_rag(question) -> dict:
 
     result = answer_question(question)
 
-    # output guard - to check if agent gives safe answer
     output_is_safe, _ = check_output(result["answer"])
     if not output_is_safe:
         return {"answer": REFUSAL_MESSAGE, "sources": []}
@@ -263,8 +263,17 @@ def ask_rag(question) -> dict:
     )
 
     for source in result["sources"]:
+        print(
+            source["source_id"],
+            "|",
+            source["content_type"],
+            "|",
+            source["filename"],
+            "| Page:",
+            source["page_number"],
+        )
         logger.info(
-            "✅ Source  %s | %s | %s | %s",
+            "Source %s | %s | %s | %s",
             source["source_id"],
             source["content_type"],
             source["filename"],
