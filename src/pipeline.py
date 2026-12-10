@@ -27,51 +27,6 @@ import uuid
 
 logger = get_logger(__name__)
 
-# def build_DB():
-#     "Split + provide the ID to each of the chunks + embed the chunk + Store it into the vector store"
-
-#     print("No store found, building one from scratch")
-#     logger.info("No store found, building one from scratch")
-#     chunks = splitting_doc(DATA_FILE_PATH)
-#     print(f"Length of the chunks is {len(chunks)} - {chunks}")
-#     logger.info("Length of the chunks is %s - %s", len(chunks), chunks[0].text)
-
-#     documents = [
-#     Document(
-#         page_content=element.text,
-#         metadata={
-#             "source": "sample.pdf",
-#             "element_type": type(element).__name__
-#         }
-#     )
-#     for element in chunks
-#     ]
-
-#     # To create the vector store for tables
-#     # table_summaries, tables = get_table_summaries(chunks)
-#     # set_ids_on_chunks(tables, table_summaries)
-#     # logger.info("Table Summary %s", table_summaries)
-
-
-#     # # To create the vector store for text
-#     # text_summaries, text_with_images = get_text_summary(chunks)
-#     # set_ids_on_chunks(text_with_images, text_summaries)
-#     # logger.info("Text Summary %s", text_summaries)
-
-#     # # To create the vector store for images
-#     # image_summaries, images_b64 = get_image_summaries(chunks)
-#     # set_ids_on_chunks(images_b64, image_summaries)
-#     # logger.info("Image Summary %s", image_summaries)
-
-#     vector_store = build_vector_store(documents)
-
-#     retriever = get_retriever(vector_store)
-
-#     logger.info("Vector Store %s", vector_store)
-
-# print("Summary generated - ", table_summaries, text_summaries, image_summaries)
-
-
 def build_DB():
     """
     Legacy indexing function for the configured DATA_FILE_PATH.
@@ -308,15 +263,6 @@ def ask_rag(question) -> dict:
     )
 
     for source in result["sources"]:
-        print(
-            source["source_id"],
-            "|",
-            source["content_type"],
-            "|",
-            source["filename"],
-            "| Page:",
-            source["page_number"],
-        )
         logger.info(
             "✅ Source  %s | %s | %s | %s",
             source["source_id"],

@@ -98,26 +98,46 @@ def test_reject_file_over_20_mb(client):
     assert response.status_code == 413
 
 
-def test_failed_ingestion_updates_document_status(client, monkeypatch):
+
+import uuid
+
+def test_failed_ingestion_updates_document_status(
+    client,
+    monkeypatch
+):
     def failing_ingestion(file_path, document_id, filename):
         raise RuntimeError("Simulated ingestion failure")
 
     expected_document_id = str(uuid.uuid4())
 
-    monkeypatch.setattr(documents_route.uuid, "uuid4", lambda: expected_document_id)
+    monkeypatch.setattr(
+        documents_route.uuid,
+        "uuid4",
+        lambda: expected_document_id
+    )
 
-    monkeypatch.setattr(documents_route, "ingest_pdf", failing_ingestion)
+    monkeypatch.setattr(
+        documents_route,
+        "ingest_pdf",
+        failing_ingestion
+    )
 
     upload_response = client.post(
         "/api/v1/documents/upload",
         files={
-            "file": ("failure.pdf", b"%PDF-1.7\nSample PDF content", "application/pdf")
-        },
+            "file": (
+                "failure.pdf",
+                b"%PDF-1.7\nSample PDF content",
+                "application/pdf"
+            )
+        }
     )
 
     assert upload_response.status_code == 500
 
-    status_response = client.get(f"/api/v1/documents/{expected_document_id}")
+    status_response = client.get(
+        f"/api/v1/documents/{expected_document_id}"
+    )
 
     assert status_response.status_code == 200
     assert status_response.json()["status"] == "failed"

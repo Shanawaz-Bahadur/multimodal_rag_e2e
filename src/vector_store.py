@@ -92,7 +92,6 @@ def add_to_retriever(original_docs, summaries, content_type, document_id=None):
         len(summary_docs),
         content_type,
     )
-    print(f"Added {len(summary_docs)} {content_type} documents.")
 
 
 def get_retriever():
