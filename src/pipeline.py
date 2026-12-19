@@ -60,7 +60,7 @@ def build_DB():
 
         add_to_retriever(image_docs, image_summaries, "image", document_id=document_id)
 
-    logger.info("Legacy document indexing completed. document_id=%s", document_id)
+    # logger.info("Legacy document indexing completed. document_id=%s", document_id)
 
 
 def prepare_context(retrieved_docs):
@@ -249,7 +249,7 @@ def ask_rag(question) -> dict:
     # Input Guard - to check the input
     input_is_safe, _ = check_input(question)
     if not input_is_safe:
-        logger.info("!!!!Warning for the question, as it is not safe : %s", question)
+        # logger.info("!!!!Warning for the question, as it is not safe : %s", question)
         return {"answer": REFUSAL_MESSAGE, "sources": []}
 
     result = answer_question(question)

@@ -203,6 +203,14 @@ Learning:
     - 'error': {'message': 'Invalid API Key', 'type': 'invalid_request_error', 'code': 'invalid_api_key'}
         - To resolve this error first run this command to remove the cached GROQ_API_KEY - Remove-Item Env:GROQ_API_KEY -ErrorAction SilentlyContinue and then restart the server
 
+    8. For Local Deployment we are using - 
+    
+        ElasticMQ - a lightweight SQS-compatible local service
+        Boto3 - the same AWS SDK that we'll use when moving to actual AWS SQS.
+        Why Boto3? - It lets us use the same Python client interface for both local SQS-compatible development and AWS SQS.
+
+    9. Why to use SQS - It is used to avoid unecessary load on the Lambda function if there are multiple calls at the same time
+
 
  - Phase wise implementation of the application
 
