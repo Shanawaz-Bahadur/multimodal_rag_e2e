@@ -169,8 +169,9 @@ Video 14 - Docker (Building images and container and deploy RAG application)
         2. Build the image using the command - "docker build --load -t multimodal-rag ." (This step will create the image in the Docker Desktop application)
         3. Create ".env.docker" and run the command with regex to remove the extra spaces
         4. Create the container using the provided command or else we can also click on the Run button from the images section to create the container.
+        5. Create the Docker compose to run the multiple container one after the other using the yaml file
 
-    Other topics: 
+    Other topics:
         1. Docker Hub
         2. microservices
         3. Docker compose - It is an orchestration tool for multi-container application using one YAML file.
@@ -211,6 +212,13 @@ Learning:
 
     9. Why to use SQS - It is used to avoid unecessary load on the Lambda function if there are multiple calls at the same time
 
+        Term	                    Simple explanation
+
+        Docker	                A tool that runs applications in isolated environments called containers.
+        Docker image	        A packaged template used to create a container.
+        Docker Compose          lets us define and start multiple containers using a YAML configuration file.
+        ElasticMQ	            Local SQS-compatible queue at localhost:9324, A local application that behaves like Amazon SQS for development and testing.
+        Boto3	                Boto3 is the official AWS SDK for Python. It provides Python methods to interact with AWS services  such as SQS, S3, EC2 and more.
 
  - Phase wise implementation of the application
 

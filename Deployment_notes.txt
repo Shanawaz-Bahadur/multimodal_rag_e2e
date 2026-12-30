@@ -1,0 +1,498 @@
+=========================================== Deployment using AWS ==============================================
+
+
+-> Interview-ready architecture explanation
+
+    For my Multimodal RAG application, I would use an AWS-based deployment architecture with Docker and GitHub Actions.
+
+    The React frontend would be hosted on Amazon S3 and delivered through CloudFront. The backend would use FastAPI running inside Docker containers on Amazon EC2, with an Application Load Balancer distributing incoming API requests.
+
+    I would use Amazon ECR to store Docker images and Docker Compose to manage the application containers.
+
+    For document storage, I would use Amazon S3, while Amazon RDS PostgreSQL would maintain document metadata and processing statuses. Qdrant Cloud would store embeddings and support semantic retrieval.
+
+    For asynchronous PDF ingestion, I would use Celery workers with Amazon SQS. This separates document processing from user-facing API requests.
+
+    For CI/CD, I would use GitHub Actions to run tests, ***build Docker images, push them to ECR and deploy them to EC2 using AWS Systems Manager.
+
+    Finally, I would use IAM for permissions, Secrets Manager for sensitive credentials and CloudWatch for logs and monitoring.
+
+    For high availability, I would distribute the application instances across multiple Availability Zones and use Auto Scaling.
+
+    This architecture keeps the application components separate, supports independent scaling and provides a foundation for production deployment.
+
+-> Overall architecture
+    My recommendation is to use:
+    - React for the frontend.
+    - FastAPI for the backend.
+    - Docker for containerisation.
+    - EC2 for application hosting.
+    - Docker Compose for managing containers.
+    - S3 for PDF and image storage.
+    - RDS PostgreSQL for application metadata.
+    - Qdrant Cloud for vector storage.
+    - Celery + SQS for background document processing.
+    - ECR for Docker images.
+    - GitHub Actions for CI/CD.
+    - CloudWatch for monitoring.
+
+-> Understand the architecture in four sections
+    1. Frontend and user traffic
+
+        Amazon S3 - Stores the compiled React application files.
+        Amazon CloudFront - Delivers the frontend to users quickly through a content delivery network.
+        Application Load Balancer (ALB) - Receives API requests and forwards/Distributes them to healthy FastAPI instances.
+
+
+    2. Backend and application hosting
+
+        Amazon EC2 - Provides Linux virtual machines where our application runs.
+        Docker - Packages each application and its dependencies into an image.
+        Docker Compose - Runs and manages the related containers on an EC2 instance, Manages multiple containers using one configuration file.
+        Auto Scaling - Adds or replaces EC2 instances when required.
+
+    3. Database, documents and AI processing
+
+                        What does it store or do?
+
+        Amazon S3 - Original PDFs and extracted images
+        Amazon RDS PostgreSQL - Document details, user information and processing status
+        Qdrant Cloud - Vector embeddings and searchable metadata
+        Amazon SQS - Background-processing messages
+        Celery - Executes background tasks
+        Groq / Amazon Bedrock - LLM inference
+
+        Q) Why replace SQLite with RDS?
+        Ans) RDS PostgreSQL provides that central database, with managed backups and Multi-AZ availability options.
+
+        Q) Why use SQS and Celery together?
+        Ans) - SQS stores the ingestion messages.
+             - Celery workers execute the ingestion tasks.
+
+            For example, when a user uploads a PDF, FastAPI submits a job to SQS. A Celery worker receives it and processes the document. SQS also supports dead-letter queues, which help isolate repeatedly failing jobs.
+
+    4. Deployment, security and monitoring
+
+        Amazon ECR - Docker image registry, Stores API and worker Docker images.
+        GitHub Actions - CI/CD, Automates testing, building and deployment.
+        AWS IAM - Permissions management, Controls access to AWS resources.
+        AWS Systems Manager (SSM) - EC2 management, Executes deployment commands without requiring public SSH access.
+        AWS Secrets Manager - Secret management, Securely stores API keys and database credentials.
+        Amazon CloudWatch - Monitoring, Collects logs, metrics and alerts.
+
+-> How the complete application works
+
+    1. Document ingestion
+
+        1. React frontend - The user selects a PDF and uploads it.
+        2. FastAPI on EC2 - Validates the request and creates a document record in PostgreSQL.
+        3. Amazon S3 - Stores the original PDF. For larger files, FastAPI can provide a pre-signed URL so React uploads directly to S3.
+        4. Amazon SQS - FastAPI sends an ingestion job to the queue.
+        5. Celery worker - Receives the job and downloads the PDF from S3.
+        6. PDF processing - Unstructured extracts text, tables and images. Poppler and Tesseract handle rendering and OCR where needed.
+        7. Embeddings and indexing - The worker generates embeddings and stores searchable vectors in Qdrant.
+        8. PostgreSQL - The worker updates the document status to completed or failed.
+
+    2. RAG question-answering workflow
+
+        1. React sends the user's question to FastAPI.
+        2. FastAPI converts the question into an embedding.
+        3. Qdrant searches for semantically relevant chunks.
+        4. The application retrieves relevant text and image references from storage.
+        5. LangChain constructs the prompt with the retrieved context.
+        6. Groq or Bedrock generates the response.
+        7. FastAPI returns the answer and source citations to React.
+
+-> Interview questions and short answers
+
+    A. Docker and containerisation
+
+        Q) What is Docker?
+        Ans) Docker is a containerisation platform that packages an application and its dependencies into a portable image. It helps us run the application consistently across different environments.
+
+        Q) What is the difference between an image and a container?
+        Ans) An image is the packaged template, whereas a container is a running instance of that image.
+
+        Q) What is a Dockerfile?
+        Ans) A Dockerfile contains instructions to build a Docker image, such as selecting a base image, installing dependencies, copying application code and defining the startup command.
+
+        Q) What is Docker Compose?
+        Ans) Docker Compose allows us to define and run multiple related containers using a single YAML configuration file.It simplifies managing services such as React, FastAPI and background workers together.
+
+        Q) What is the difference between Docker Hub and ECR?
+        Ans) Both store Docker images. Docker Hub is a general-purpose image registry, whereas Amazon ECR is AWS's managed container registry and integrates with IAM and EC2.
+
+    B. AWS fundamentals
+
+        Q) What is EC2?
+        Ans) Amazon EC2 provides virtual machines in the AWS cloud. We use EC2 to host our Docker containers.
+
+        Q) What is S3?
+        Ans) ***Amazon S3 is an object storage service. We use it to store original PDFs, extracted images and the React production build.
+
+        Q) What is RDS?
+        Ans) Amazon RDS is a managed relational database service. We use PostgreSQL on RDS to store document records, user information and processing statuses.
+
+        Q) What is ECR?
+        Ans) Amazon Elastic Container Registry is a managed service for storing and managing Docker images.
+
+        Q) What is IAM?
+        Ans) IAM stands for Identity and Access Management. It controls who or what can access AWS resources and which actions they can perform.
+
+        Q) How does EC2 access S3 securely?
+        Ans) We attach an IAM role to EC2 with the required S3 permissions instead of storing AWS access keys in the application.
+
+        Q) Why use two Availability Zones?
+        Ans) If one zone becomes unavailable, the application can continue operating from the other zone if sufficient capacity and dependencies are available.
+
+    C. CI/CD and deployment
+
+        Q) What is CI/CD?
+        Ans) CI/CD automates application testing, building and deployment. It helps us release changes consistently with less manual work, here we have used Github Actions
+
+        Q) Explain your CI/CD pipeline.
+        Ans) When code is pushed to GitHub, GitHub Actions runs tests, builds Docker images, pushes them to ECR and triggers deployment to EC2.
+
+        Q) How do you verify deployment success?
+        Ans) We check application health endpoints, EC2 status and ALB target health.
+
+        Q) How does GitHub Actions connect to AWS?
+        Ans) We can use OpenID Connect (OIDC) to allow GitHub Actions to assume an IAM role and receive temporary AWS credentials.
+
+        Q) Why is OIDC better than permanent AWS access keys?
+        Ans) It avoids storing long-lived AWS credentials in GitHub Secrets.
+
+        Q) What happens when a new Docker image is built?
+        Ans) The image is tagged with a version or Git commit ID, pushed to ECR, and then pulled by the EC2 deployment environment.
+
+        Q)Why do you use image tags?
+        Ans) They help identify application versions and make rollback easier.
+
+        Q) How do you avoid downtime?
+        Ans) Use multiple healthy instances, ALB health checks and gradual deployment rather than replacing all instances at once.
+
+    D. RAG-specific deployment questions
+
+        Q) Why do you need SQS?
+        Ans) SQS is a message-queuing service. It stores background jobs until workers process them, so the API doesn't need to perform long-running document ingestion synchronously.
+
+        Q) What happens when a job repeatedly fails?
+        Ans) It can be moved to a dead-letter queue for investigation.
+
+        Q) Why do you use Celery?
+        Ans) Celery is a distributed task-processing framework. We use it to execute PDF extraction, chunking, embedding generation and vector indexing asynchronously.
+
+        Q) What's the difference between Celery and SQS?
+        Ans) Celery executes tasks; SQS stores and delivers the messages that represent those tasks.
+
+        Q) Why do you use Qdrant?
+        Ans) Qdrant is our vector database. It stores embeddings and performs similarity searches to retrieve relevant document chunks.
+
+        Q) How do you handle large PDF uploads?
+        Ans) I would use pre-signed S3 URLs to upload files directly to S3, reducing the amount of data passing through FastAPI.
+
+        Q) How does the worker access the PDF?
+        Ans) It retrieves the S3 object using its document ID or object key and its IAM permissions.
+
+        Q)How do you scale workers?
+        Ans) Based on queue backlog and message age, adding worker EC2 capacity when required.
+
+    E. Security and monitoring
+
+        Q) How do you secure your AWS application?
+        Ans) I use IAM roles, private subnets, security groups, HTTPS, encryption and Secrets Manager.
+
+        Q) Should we expose EC2 directly to the internet?
+        Ans) No. The public ALB should receive application traffic, while the backend EC2 instances remain private.
+
+        Q) Where do you store API keys?
+        Ans) In AWS Secrets Manager. The application retrieves them securely using its authorised IAM role.
+
+        Q) Should API keys be added to a Dockerfile
+        Ans) No. Secrets should never be baked into Docker images.
+
+        Q) How do you monitor your application?
+        Ans) I use Amazon CloudWatch to collect application logs, EC2 metrics and alarms.
+
+        Q) What would you monitor in your RAG application?
+        Ans) API response time, errors, ingestion failures, queue backlog, retrieval latency and LLM response latency.
+
+        Q) What happens if an EC2 instance fails?
+        Ans) The load balancer stops routing requests to the unhealthy instance, and Auto Scaling can launch a replacement.
+
+        Q) What happens to the uploaded PDFs?
+        Ans) They remain in S3, independently of the EC2 instance.
+
+        Q) How do you prevent duplicate document ingestion?
+        Ans) I use document IDs, versioning and idempotent ingestion tasks so retrying a job doesn't create duplicate vector records.
+
+        Q) Does SQS guarantee exactly-once delivery?
+        Ans) No. Standard SQS provides at-least-once delivery, so consumers must be designed to handle duplicate messages safely.
+
+    Important additional interview questions
+
+        Question	                                Short answer
+
+        What is a VPC?	                An isolated virtual network in AWS.
+        What is a subnet?	            A subdivision of a VPC IP address range.
+        Public vs private subnet?	    Public subnets provide internet-facing connectivity; private subnets host internal resources.
+        What is a security group?	    A virtual firewall controlling inbound and outbound traffic for resources.
+        What is an ALB?	                A Layer 7 load balancer that distributes HTTP/HTTPS requests.
+        What is Auto Scaling?	        Automatically adjusts the number of EC2 instances according to configured policies.
+        What is CloudWatch?	            AWS monitoring and logging service.
+        What is SSM?	                AWS Systems Manager, used to manage EC2 instances and execute commands securely.
+        What is a NAT Gateway?	        Allows private-subnet resources to initiate outbound internet connections.
+        What is a Docker volume?	    Persistent storage attached to containers.
+        What is a health check?	        A check that determines whether an application or instance is ready to receive traffic.
+        What is a DLQ?	                A queue that stores messages that repeatedly fail processing.
+        What is Terraform?	            An Infrastructure as Code tool used to provision and manage cloud infrastructure.
+        What is a Multi-AZ database?	A database deployment designed to provide availability across multiple Availability Zones.
+        What is a pre-signed URL?	    A temporary URL that grants limited access to an S3 object operation.
+
+    Your AWS deployment cheat sheet
+
+        If the interviewer asks about...	        Mention
+
+            Hosting	                                 EC2
+            Containers	                            Docker
+            Multiple containers	                    Docker Compose
+            Image storage	                        ECR
+            Frontend hosting	                    S3 + CloudFront
+            Traffic distribution	                ALB
+            Scaling	                                Auto Scaling
+            Document storage	                    S3
+            Application database	                RDS PostgreSQL
+            Vector search	                        Qdrant
+            Background jobs	                        Celery + SQS
+            CI/CD	                                GitHub Actions
+            Secure AWS access	                    IAM + OIDC
+            EC2 deployment	                        SSM
+            Secrets	                                Secrets Manager
+            Monitoring	                            CloudWatch
+
+-> Question asked in the interview:
+
+    1. Is your application a microservice or monolithic architecture?
+    Ans) For production deployment, I would move towards a microservices-based architecture by separating the API service and document-processing worker. This allows us to scale document processing independently of the user-facing API.
+
+        - API service: Handles user queries, retrieval and responses.
+        - Worker service: Handles PDF parsing, OCR, chunking and indexing.
+        - Frontend: React application.
+        - Queue: SQS for background document-processing tasks.
+
+    2. Can we deploy this application without Docker?
+    Ans) Yes. We can deploy the application directly on an EC2 instance by installing Python, Node.js and the required dependencies.
+
+    3. Is Docker mandatory for production?
+    Ans) No. Docker is a deployment and packaging choice, not a mandatory requirement. It makes deployments more consistent and repeatable.
+
+    4. Why would you host the React frontend on AWS S3?
+    Ans) React applications built using Vite or similar tools generally produce static files such as HTML, CSS and JavaScript. Since these files do not require a continuously running application server, we can host them in S3 and deliver them through CloudFront.
+
+    5. Can we host FastAPI on S3?
+    Ans) No. S3 stores objects. FastAPI needs a runtime environment to execute Python code, such as EC2.
+
+    6. How have you connected Qdrant DB and RDS PostgreSQL?
+    Ans) Both databases serve different purposes and are connected through the FastAPI backend. 
+
+            Database	                        Purpose
+        Qdrant	                - Stores embeddings and associated payload metadata for semantic search
+        RDS PostgreSQL	        - Stores structured information such as document records, user details and processing status
+        S3	                    - Stores original PDFs and extracted images
+
+    7. How do you handle scaling and failures?
+    Ans) I would handle scaling and failures at multiple levels.
+
+            - Application scaling: EC2 Auto Scaling Group adds API instances based on demand.
+            - Load balancing: ALB distributes incoming requests across healthy API instances.
+            - Background processing: SQS queues document-ingestion tasks, and workers process them independently.
+            - Database availability: RDS Multi-AZ provides failover capability.
+            - Failure handling: Retries, dead-letter queues, logging and monitoring.
+            - Monitoring: CloudWatch tracks application errors, latency and infrastructure metrics.
+
+    8) What if a document-processing worker crashes?
+    Ans) The message becomes available for processing again after the SQS visibility timeout if it has not been deleted. We should make ingestion idempotent so that retrying a task does not create duplicate vectors.
+    After repeated failures, the message can be moved to a dead-letter queue for investigation.
+
+    9) How will you ensure that a complete table is present inside one chunk?
+    Ans) I would use element-aware chunking instead of blindly splitting the entire document by a fixed number of characters or tokens.During document parsing, I identify tables separately from normal text. I preserve each table as a logical unit and generate a representation such as HTML, Markdown or structured text.
+        If the table is too large, I split it by rows while repeating the column headers and maintaining a common table_id.
+
+    10) What if the table spans multiple pages?
+    Ans) I would detect table continuation using layout information, repeated headers and table structure. Where possible, I would combine the sections under the same table ID and retrieve the complete table or relevant rows when answering.
+
+    11) Can we use any embedding model with any LLM, such as OpenAI embeddings with Gemini?
+    Ans) Yes. The embedding model and the generation model are independent components of a standard RAG pipeline.However, the document embeddings and query embeddings must be generated using the same compatible embedding model and configuration.
+
+    12) What if you change the embedding model?
+    Ans) I would normally re-embed and re-index the documents because different embedding models can produce different vector spaces, even if their dimensions are identical.
+
+    13) How do you maintain chatbot memory when requests go to different LLM microservices?
+    Ans) I would maintain conversation memory outside the individual LLM services using a shared storage layer.
+
+        Each request would contain a unique session_id or conversation_id.
+
+        The backend would:
+            1. Identify the conversation using the session ID.
+            2. Retrieve relevant conversation history from shared storage.
+            3. Rewrite the current question if it depends on previous messages.
+            4. Retrieve relevant documents from the vector database.
+            5. Pass the conversation history, retrieved context and question to the selected LLM.
+            6. Save the generated response back to shared storage.
+    14) Which database would you use for memory?
+    Ans)
+        - Redis: Short-term conversation history and fast access.
+        - PostgreSQL: Persistent conversation history.
+        - Vector database: Semantic retrieval of relevant older conversations, if required.
+
+    15) What if the conversation becomes very long?
+    Ans) I would use a combination of recent messages, conversation summarization and relevant historical context rather than sending the entire conversation to the LLM every time. I would also isolate memory by authenticated user and session and handle concurrent updates to the same conversation.
+
+
+    16) What indexing strategy have you used?
+    Ans) Instead of treating the entire PDF as one document, I extract smaller content elements and generate embeddings for them.
+
+        The indexing pipeline involves:
+            1. Extracting document content.
+            2. Identifying text, tables and images.
+            3. Creating meaningful chunks.
+            4. Generating embeddings.
+            5. Storing vectors with metadata.
+            6. Maintaining references to the original content.
+
+    17) How do you handle document changes in your RAG pipeline?
+    Ans) I would maintain a document registry containing:
+
+            - Document ID.
+            - Document version.
+            - File hash.
+            - Last updated timestamp.
+            - Processing status.
+            - Storage location.
+                    
+        When a document is uploaded again, I compare its hash with the existing version. If the content has changed, I process the updated document, generate new embeddings and update the vector index.
+
+    18) Does ChromaDB support metadata filtering?
+    Ans) Yes. ChromaDB supports metadata filtering using the where parameter. For example, if the user wants to search only within a particular document, we can apply a document ID filter during retrieval.
+    Ex. 
+        results = collection.query(
+            query_texts=["What is the maintenance schedule?"],
+            n_results=5,
+            where={"document_id": "DOC_101"}
+        )
+
+    19) How do you evaluate whether the answer comes from the provided knowledge base?
+    Ans)I would evaluate both the retrieval and generation stages.
+
+        Retrieval evaluation
+        - Precision@K: How many retrieved chunks are relevant?
+        - Recall@K: How much of the relevant information was retrieved?
+        - MRR: How highly ranked is the first relevant result?
+
+        Generation evaluation
+        - Faithfulness: Is the answer supported by the retrieved context?
+        - Answer relevance: Does the response address the question?
+        - Groundedness: Are the factual claims supported by source material?
+        - Citation accuracy: Do the cited documents and pages support the answer?
+
+    20) How would you select a production model?
+    Ans) I would compare models using a representative evaluation dataset and measure:
+            - Answer accuracy and faithfulness.
+            - Response latency.
+            - Token consumption and cost.
+            - Context-window capacity.
+            - Rate limits and reliability.
+            - Multimodal capabilities, where required.
+
+    21) Have you used anything to monitor token usage?
+    Ans) Token usage can be monitored through LLM response metadata and tracing tools such as LangSmith.
+
+        I would capture:
+            - Input tokens.
+            - Output tokens.
+            - Total tokens.
+            - Model name.
+            - Request latency.
+            - Estimated cost.
+            - Session or request ID.
+
+    22) Why is token monitoring important?
+    Ans) - Cost optimization.
+        - Identifying unnecessarily large prompts.
+        - Tracking conversation-history growth.
+        - Comparing different models.
+        - Monitoring usage limits.
+
+    23) How would you reduce token consumption?
+    Ans)I would optimize chunk size, retrieve only relevant chunks, use reranking, summarize long conversations and avoid sending duplicate context to the LLM.
+
+    24) Do you have a user feedback mechanism in production?
+    Ans) For a production chatbot, I would provide a feedback mechanism using thumbs-up and thumbs-down controls.
+
+        The feedback would be stored against the specific response ID along with:
+            - User or session ID.
+            - Question.
+            - Generated answer.
+            - Retrieved document IDs.
+            - Model name.
+            - Feedback rating.
+            - Optional comments.
+            - Timestamp.
+
+    25) How would you use negative feedback?
+    Ans) I would analyze whether the issue originated from:
+            - Incorrect document parsing.
+            - Poor chunking.
+            - Retrieval failure.
+            - Incorrect ranking.
+            - Hallucination.
+            - Incomplete generation.
+        Then I would add the failed question to the evaluation dataset and improve the relevant pipeline component.
+
+    26) Why would you select Qdrant for your project?
+    Ans) I would select Qdrant because it provides:
+
+            - Vector similarity search.
+            - Flexible payload and metadata filtering.
+            - Self-hosted and managed deployment options.
+            - Integration with LangChain.
+            - Control over infrastructure and deployment choices.
+
+        For my project, Qdrant is a suitable choice because I want to understand both vector retrieval and deployment while retaining the option of using a managed service.
+
+    27) Why can't ChromaDB be used in production instead of Pinecone?
+    Ans) ChromaDB can be used in production. The decision depends on the application's requirements.
+
+        If I am building a small or medium-sized application with manageable traffic, ChromaDB may be sufficient. However, if I require a fully managed vector database with managed scaling and reduced operational overhead, I would consider Pinecone.
+
+        If I want flexible filtering and the option to self-host or use a managed cloud service, I would consider Qdrant.
+
+        The final decision should be based on performance testing, availability requirements, cost and operational complexity rather than simply assuming one database is production-ready and another is not.
+
+    28) What is idempotency?
+    Ans) In AWS, idempotency means repeating the same request gives the same result as running it once, so retries do not create duplicate work or extra charges.
+
+    29) What is a dead-letter queue?
+    Ans) A queue used to isolate messages that repeatedly fail processing.
+
+    30) How many documents did you use, and which database?
+    Ans) I used technical PDFs containing text, tables, images and diagrams. I used Qdrant for vector storage and semantic retrieval, and SQLite for document metadata and processing status. Ollama generates the embeddings.
+
+    31) What guardrails have you implemented in both projects?
+    Ans) Multimodal RAG:
+
+            “I focused on input and output validation, context-grounded responses and source citations to improve answer reliability and traceability.”
+
+        FNOL Agentic AI:
+
+            “I focused on structured output validation using Pydantic, mandatory-field checks, policy validation and duplicate-claim detection. Where required information is missing, the workflow can request human input before proceeding.”
+
+    32) Which LLM model have you used in production?
+    Ans) I integrated Groq for LLM inference in my RAG project because of its low-latency inference. The application has not yet been deployed to production. The LLM integration can be replaced independently of the retrieval pipeline.
+
+    33) How many concurrent users were there when you went live?
+    Ans) The project is currently a development implementation, so I don't have live production concurrency figures. For production, I would use an ALB and EC2 Auto Scaling, and validate capacity through load testing using Locust or k6.
+    
+    Note for last 2 questions - Your existing project uses Groq, so only mention Bedrock if you have actually integrated it. Similarly, don't claim a specific live user count unless you can substantiate it. Interviewers may ask about load-testing results, requests per second and response times.
+
+

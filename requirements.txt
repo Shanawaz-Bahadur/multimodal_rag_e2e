@@ -1,32 +1,7 @@
-python-dotenv
+-r requirements-api.txt
 
-langchain
-langchain-core
-langchain-community
-langchain_chroma
-
-langchain-groq
-langchain_ollama
-langchain-text-splitters
-langchain-qdrant
-qdrant-client
-langchain_groq
-
-faiss-cpu
-
+# Development and testing tools
 jupyter
 ipykernel
-
-streamlit
-
-unstructured
-unstructured[all-docs] # For pdf-miner
-unstructured-inference
-pytesseract # Error in pixCreateNoInit: pixdata_malloc fail for data Error in pixCreate.
-
-fastapi
-uvicorn[standard]
-python-multipart
-httpx
 pytest
-boto3
+httpx
