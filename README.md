@@ -82,10 +82,11 @@ Upcoming:
 Configure the required variables in your .env file:
 
 GROQ_API_KEY
+OPENAI_API_KEY
 QDRANT_URL
 QDRANT_API_KEY
 QDRANT_COLLECTION_NAME
-EMBEDDING_MODEL_NAME
+EMBEDDING_MODEL_NAME (optional; defaults to text-embedding-3-small)
 
 Never commit .env files or uploaded documents.
 
@@ -144,6 +145,9 @@ calling external LLM, embedding and vector database services.
 ## Important Notes
 
 - Current document ingestion is synchronous.
+- OpenAI embeddings use `text-embedding-3-small` by default. When switching
+  from Ollama embeddings, use a new Qdrant collection and reindex documents;
+  existing collections may have an incompatible vector size.
 - SQLite is intended for the current single-instance learning setup.
 - LocalFileStore requires persistent storage.
 - Readiness currently checks the API process, not all external dependencies.

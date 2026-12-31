@@ -7,7 +7,7 @@ langchain
 langchain-core
 langchain-community
 langchain-groq
-langchain-ollama
+langchain-openai
 langchain-text-splitters
 langchain-qdrant
 langgraph
