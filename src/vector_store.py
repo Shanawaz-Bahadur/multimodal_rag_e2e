@@ -15,10 +15,18 @@ from langchain_classic.retrievers.multi_vector import MultiVectorRetriever
 from logger import get_logger
 from pathlib import Path
 from langchain_classic.storage import LocalFileStore, create_kv_docstore
+import os
+from google import genai
+from langchain_core.embeddings import Embeddings
+from src.config import (
+    GEMINI_API_KEY,
+    GEMINI_EMBEDDING_MODEL,
+)
 
 logger = get_logger(__name__)
 
-embeddings = OllamaEmbeddings(model=EMBEDDING_MODEL_NAME)
+# embeddings = OllamaEmbeddings(model=EMBEDDING_MODEL_NAME)
+
 
 id_key = "doc_id"
 
@@ -30,6 +38,38 @@ store = create_kv_docstore(LocalFileStore(PARENT_DOCS_PATH))
 # Initialize only once
 vectorstore = None
 
+class GeminiEmbeddings(Embeddings):
+
+    def __init__(self):
+        if not GEMINI_API_KEY:
+            raise ValueError("GEMINI_API_KEY is not configured")
+
+        self.client = genai.Client(api_key=GEMINI_API_KEY)
+        self.model = GEMINI_EMBEDDING_MODEL
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+
+        response = self.client.models.embed_content(
+            model=self.model,
+            contents=texts,
+        )
+
+        return [
+            embedding.values
+            for embedding in response.embeddings
+        ]
+
+    def embed_query(self, text: str) -> list[float]:
+        response = self.client.models.embed_content(
+            model=self.model,
+            contents=text,
+        )
+
+        return response.embeddings[0].values
+
+embeddings = GeminiEmbeddings()
 
 def add_to_retriever(original_docs, summaries, content_type, document_id=None):
     logger.info(
